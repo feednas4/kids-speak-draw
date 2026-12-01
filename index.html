@@ -1,11 +1,168 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="utf-8">
-<title>Говорящая клавиатура</title>
-<meta http-equiv="refresh" content="0; url=kids-speak-draw/">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#6c5ce7">
+    <meta name="description" content="Говорящая клавиатура и рисовалка для детей: нажимай цифры и буквы — приложение называет их вслух. Можно выключить озвучку и порисовать.">
+    <title>Говорящая клавиатура и рисовалка</title>
+
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🗣️</text></svg>">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <link rel="stylesheet" href="style.css">
+
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Говорю">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
 </head>
 <body>
-<a href="kids-speak-draw/">Открыть приложение</a>
+    <div class="app">
+
+        <header class="topbar">
+            <div class="brand">
+                <span class="brand-emoji" aria-hidden="true">🗣️</span>
+                <div class="brand-text">
+                    <h1>Говорящая клавиатура</h1>
+                    <p>Пиши — и я скажу это вслух!</p>
+                </div>
+            </div>
+
+            <button
+                id="voiceToggle"
+                class="voice-toggle"
+                type="button"
+                aria-pressed="true"
+                title="Включить или выключить озвучку">
+                <span class="voice-icon" aria-hidden="true">🔊</span>
+                <span class="voice-text">Озвучка включена</span>
+            </button>
+        </header>
+
+        <nav class="tabs" role="tablist" aria-label="Разделы приложения">
+            <button
+                class="tab is-active"
+                id="tabKeyboard"
+                data-tab="keyboard"
+                role="tab"
+                aria-selected="true"
+                aria-controls="panelKeyboard"
+                type="button">
+                <span aria-hidden="true">⌨️</span> Клавиатура
+            </button>
+            <button
+                class="tab"
+                id="tabDraw"
+                data-tab="draw"
+                role="tab"
+                aria-selected="false"
+                aria-controls="panelDraw"
+                type="button">
+                <span aria-hidden="true">🎨</span> Рисовалка
+            </button>
+        </nav>
+
+        <main>
+            <!-- ================= КЛАВИАТУРА ================= -->
+            <section
+                id="panelKeyboard"
+                class="panel is-active"
+                role="tabpanel"
+                aria-labelledby="tabKeyboard">
+
+                <div class="display" id="display" aria-live="polite" aria-atomic="true">
+                    <span id="displayText"></span><span class="caret" aria-hidden="true"></span>
+                    <span class="display-hint" id="displayHint">Нажимай кнопки — здесь появится текст</span>
+                </div>
+
+                <div class="kb-switch" role="tablist" aria-label="Тип клавиатуры">
+                    <button
+                        class="kb-switch-btn is-active"
+                        data-mode="digits"
+                        role="tab"
+                        aria-selected="true"
+                        type="button">🔢 Цифры</button>
+                    <button
+                        class="kb-switch-btn"
+                        data-mode="letters"
+                        role="tab"
+                        aria-selected="false"
+                        type="button">🔤 Буквы</button>
+                </div>
+
+                <div class="keyboard" id="keyboard" aria-label="Клавиатура"></div>
+
+                <div class="actions">
+                    <button class="action" data-action="space" type="button">
+                        <span aria-hidden="true">␣</span> Пробел
+                    </button>
+                    <button class="action" data-action="backspace" type="button">
+                        <span aria-hidden="true">⌫</span> Стереть
+                    </button>
+                    <button class="action action-speak" data-action="speak" type="button">
+                        <span aria-hidden="true">🔊</span> Сказать
+                    </button>
+                    <button class="action action-clear" data-action="clear" type="button">
+                        <span aria-hidden="true">🧹</span> Очистить
+                    </button>
+                </div>
+
+                <p class="tip">
+                    💡 Совет: можно печатать и на обычной клавиатуре. Enter — сказать всё слово,
+                    Backspace — стереть последний символ.
+                </p>
+            </section>
+
+            <!-- ================= РИСОВАЛКА ================= -->
+            <section
+                id="panelDraw"
+                class="panel"
+                role="tabpanel"
+                aria-labelledby="tabDraw"
+                hidden>
+
+                <div class="draw-toolbar">
+                    <div class="colors" id="colors" aria-label="Выбор цвета"></div>
+
+                    <label class="color-custom" title="Свой цвет">
+                        <input type="color" id="colorInput" value="#e74c3c" aria-label="Свой цвет">
+                    </label>
+
+                    <div class="sizes" id="sizes" aria-label="Толщина кисти"></div>
+
+                    <button id="eraserBtn" class="tool" type="button" aria-pressed="false">
+                        <span aria-hidden="true">🩹</span> Ластик
+                    </button>
+                    <button id="clearDraw" class="tool tool-clear" type="button">
+                        <span aria-hidden="true">🧹</span> Очистить
+                    </button>
+                    <button id="saveDraw" class="tool" type="button">
+                        <span aria-hidden="true">💾</span> Сохранить
+                    </button>
+                </div>
+
+                <div class="canvas-frame">
+                    <canvas id="canvas" aria-label="Поле для рисования"></canvas>
+                </div>
+
+                <p class="tip">
+                    🎨 Выбери цвет и рисуй пальцем или мышкой. Ластик стирает, «Сохранить» скачает картинку.
+                </p>
+            </section>
+        </main>
+
+        <footer class="footer">
+            Сделано для маленьких почемучек 💜
+        </footer>
+    </div>
+
+    <noscript>
+        <p style="text-align:center;padding:24px;font-family:sans-serif">
+            Для работы приложения нужен включённый JavaScript.
+        </p>
+    </noscript>
+
+    <script src="script.js"></script>
 </body>
 </html>
