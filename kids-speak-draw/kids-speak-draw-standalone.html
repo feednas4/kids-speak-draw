@@ -1,0 +1,1509 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#6c5ce7">
+    <meta name="description" content="Говорящая клавиатура и рисовалка для детей: нажимай цифры и буквы — приложение называет их вслух. Можно выключить озвучку и порисовать.">
+    <title>Говорящая клавиатура и рисовалка</title>
+
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🗣️</text></svg>">
+    <style>
+/* =========================================================
+   Говорящая клавиатура и рисовалка
+   Яркий детский интерфейс: крупные кнопки, мягкие тени.
+   ========================================================= */
+
+:root {
+    --ink: #2d2a4a;
+    --muted: #7a7694;
+    --violet: #6c5ce7;
+    --violet-soft: #efeaff;
+    --card: #ffffff;
+    --line: #e6e0f7;
+    --pink: #ff6b9d;
+    --red: #e74c3c;
+    --green: #26de81;
+    --blue: #45aaf2;
+
+    --radius: 22px;
+    --shadow-soft: 0 12px 30px rgba(88, 68, 160, 0.10);
+    --shadow-card: 0 8px 22px rgba(88, 68, 160, 0.08);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    color: var(--ink);
+    font-family: "Segoe UI", "Nunito", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background:
+        radial-gradient(circle at 8% 6%, #ffe3f0 0, transparent 42%),
+        radial-gradient(circle at 94% 2%, #e2ecff 0, transparent 40%),
+        radial-gradient(circle at 50% 108%, #fff2cf 0, transparent 46%),
+        #fdf8f2;
+    background-attachment: fixed;
+}
+
+button {
+    font-family: inherit;
+}
+
+.app {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 16px clamp(12px, 3vw, 28px) 34px;
+}
+
+/* ---------------------- Шапка ---------------------- */
+
+.topbar {
+    position: sticky;
+    top: 10px;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding: 12px 16px;
+    background: rgba(255, 255, 255, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    border-radius: 24px;
+    box-shadow: var(--shadow-soft);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.brand-emoji {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    flex: 0 0 auto;
+    font-size: 26px;
+    background: linear-gradient(140deg, #f0eaff, #ffffff);
+    border: 2px solid #fff;
+    border-radius: 16px;
+    box-shadow: 0 6px 14px rgba(108, 92, 231, 0.18);
+}
+
+.brand-text {
+    min-width: 0;
+}
+
+.brand h1 {
+    margin: 0;
+    font-size: clamp(17px, 2.4vw, 23px);
+    line-height: 1.15;
+    letter-spacing: 0.01em;
+}
+
+.brand p {
+    margin: 2px 0 0;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.voice-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 18px;
+    border: 0;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 800;
+    color: #fff;
+    cursor: pointer;
+    background: linear-gradient(135deg, #26de81, #12b76a);
+    box-shadow: 0 8px 18px rgba(38, 222, 129, 0.35);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.25s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.voice-toggle:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 22px rgba(38, 222, 129, 0.42);
+}
+
+.voice-toggle:active {
+    transform: scale(0.97);
+}
+
+.voice-toggle.is-off {
+    background: linear-gradient(135deg, #b7bac9, #8f93a8);
+    box-shadow: 0 8px 18px rgba(140, 145, 165, 0.30);
+}
+
+.voice-icon {
+    font-size: 20px;
+    line-height: 1;
+}
+
+/* ---------------------- Вкладки ---------------------- */
+
+.tabs {
+    display: flex;
+    gap: 10px;
+    margin: 20px 0 16px;
+}
+
+.tab {
+    flex: 1 1 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 14px 16px;
+    border: 2px solid transparent;
+    border-radius: 18px;
+    background: #fff;
+    color: var(--ink);
+    font-size: clamp(15px, 2vw, 17px);
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: var(--shadow-card);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.25s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.tab:hover {
+    transform: translateY(-1px);
+}
+
+.tab.is-active {
+    color: #fff;
+    background: linear-gradient(135deg, #6c5ce7, #8f7bff);
+    box-shadow: 0 10px 24px rgba(108, 92, 231, 0.35);
+}
+
+/* ---------------------- Панели ---------------------- */
+
+.panel {
+    animation: panel-in 0.25s ease both;
+}
+
+.panel[hidden] {
+    display: none;
+}
+
+@keyframes panel-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* ---------------------- Экран с текстом ---------------------- */
+
+.display {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    min-height: 132px;
+    padding: 22px 26px;
+    background: var(--card);
+    border: 3px dashed var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-card), inset 0 2px 0 rgba(255, 255, 255, 0.8);
+    font-size: clamp(2.2rem, 8vw, 4rem);
+    font-weight: 800;
+    line-height: 1.12;
+    letter-spacing: 0.02em;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+#displayText {
+    white-space: pre-wrap;
+}
+
+.caret {
+    display: inline-block;
+    width: 4px;
+    height: 0.95em;
+    margin-left: 5px;
+    border-radius: 3px;
+    background: var(--violet);
+    vertical-align: -0.08em;
+    animation: caret-blink 1s steps(1) infinite;
+}
+
+@keyframes caret-blink {
+    0%, 49% { opacity: 1; }
+    50%, 100% { opacity: 0; }
+}
+
+.display-hint {
+    display: none;
+    position: absolute;
+    left: 26px;
+    right: 26px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: clamp(15px, 2.4vw, 19px);
+    font-weight: 600;
+    line-height: 1.3;
+    color: #b8b2cb;
+    pointer-events: none;
+}
+
+.display.is-empty .display-hint {
+    display: block;
+}
+
+.display.is-empty .caret {
+    display: none;
+}
+
+/* ---------------------- Переключатель цифры/буквы ---------------------- */
+
+.kb-switch {
+    display: flex;
+    gap: 8px;
+    margin: 18px 0 12px;
+}
+
+.kb-switch-btn {
+    padding: 10px 18px;
+    border: 2px solid var(--line);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--muted);
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.kb-switch-btn.is-active {
+    border-color: transparent;
+    background: var(--ink);
+    color: #fff;
+}
+
+/* ---------------------- Клавиатура ---------------------- */
+
+.keyboard {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.keyboard.mode-letters {
+    grid-template-columns: repeat(auto-fill, minmax(58px, 1fr));
+    gap: 10px;
+}
+
+.key {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 66px;
+    padding: 12px 6px;
+    border: 0;
+    border-radius: 18px;
+    background: var(--key-color, var(--violet));
+    color: #fff;
+    font-size: clamp(1.35rem, 4vw, 2rem);
+    font-weight: 800;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow:
+        inset 0 -6px 0 rgba(0, 0, 0, 0.16),
+        0 8px 16px rgba(88, 68, 160, 0.16);
+    transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.keyboard.mode-letters .key {
+    min-height: 58px;
+    font-size: clamp(1.15rem, 3vw, 1.5rem);
+}
+
+.key:hover {
+    filter: brightness(1.06);
+}
+
+.key:active,
+.key.is-pressed {
+    transform: translateY(5px);
+    box-shadow:
+        inset 0 -2px 0 rgba(0, 0, 0, 0.16),
+        0 3px 8px rgba(88, 68, 160, 0.14);
+}
+
+.key.wide {
+    grid-column: 1 / -1;
+}
+
+/* ---------------------- Кнопки действий ---------------------- */
+
+.actions {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 15px 12px;
+    border: 2px solid var(--line);
+    border-radius: 16px;
+    background: #fff;
+    color: var(--ink);
+    font-size: clamp(14px, 1.8vw, 16px);
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: var(--shadow-card);
+    transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.action:hover {
+    transform: translateY(-1px);
+}
+
+.action:active {
+    transform: translateY(1px) scale(0.99);
+}
+
+.action-speak {
+    border-color: transparent;
+    color: #fff;
+    background: linear-gradient(135deg, #45aaf2, #2f8fe0);
+    box-shadow: 0 8px 18px rgba(69, 170, 242, 0.32);
+}
+
+.action-clear {
+    border-color: #ffd6d6;
+    color: var(--red);
+}
+
+/* ---------------------- Подсказка ---------------------- */
+
+.tip {
+    margin: 16px 2px 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--muted);
+}
+
+/* ---------------------- Рисовалка ---------------------- */
+
+.draw-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 14px;
+    margin-bottom: 14px;
+    background: #fff;
+    border-radius: 20px;
+    box-shadow: var(--shadow-card);
+}
+
+.colors {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.swatch {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 3px solid #fff;
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 0 0 2px rgba(45, 42, 74, 0.10);
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.swatch:hover {
+    transform: scale(1.08);
+}
+
+.swatch.is-active {
+    transform: scale(1.08);
+    box-shadow: 0 0 0 3px var(--violet);
+}
+
+.color-custom {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    overflow: hidden;
+    border: 2px solid var(--line);
+    border-radius: 14px;
+    cursor: pointer;
+    background: #fff;
+}
+
+.color-custom input[type="color"] {
+    width: 62px;
+    height: 62px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+
+.sizes {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.size-btn {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 2px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.size-btn.is-active {
+    border-color: var(--violet);
+    background: var(--violet-soft);
+}
+
+.size-dot {
+    display: block;
+    border-radius: 50%;
+    background: var(--ink);
+}
+
+.tool {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 11px 15px;
+    border: 2px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.1s ease, background 0.2s ease, color 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.tool:hover {
+    transform: translateY(-1px);
+}
+
+.tool.is-active {
+    color: #fff;
+    background: var(--ink);
+    border-color: transparent;
+}
+
+.tool-clear {
+    color: var(--red);
+    border-color: #ffd6d6;
+}
+
+.canvas-frame {
+    padding: 10px;
+    background: #fff;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-card);
+}
+
+#canvas {
+    display: block;
+    width: 100%;
+    height: clamp(320px, 58vh, 620px);
+    border-radius: 14px;
+    background: #fff;
+    touch-action: none;
+    cursor: crosshair;
+}
+
+/* ---------------------- Футер ---------------------- */
+
+.footer {
+    margin-top: 26px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+/* ---------------------- Адаптив ---------------------- */
+
+@media (max-width: 640px) {
+    .topbar {
+        padding: 10px 12px;
+        border-radius: 20px;
+    }
+
+    .brand p {
+        display: none;
+    }
+
+    .brand-emoji {
+        width: 42px;
+        height: 42px;
+        font-size: 22px;
+    }
+
+    .voice-toggle {
+        padding: 11px;
+    }
+
+    .voice-text {
+        display: none;
+    }
+
+    .display {
+        min-height: 112px;
+        padding: 18px;
+    }
+
+    .display-hint {
+        left: 18px;
+        right: 18px;
+    }
+
+    .actions {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .draw-toolbar {
+        gap: 10px;
+        padding: 12px;
+    }
+}
+
+@media (max-width: 420px) {
+    .tab {
+        padding: 12px 8px;
+        font-size: 14px;
+    }
+
+    .keyboard {
+        gap: 8px;
+    }
+
+    .key {
+        min-height: 58px;
+        border-radius: 15px;
+    }
+
+    .keyboard.mode-letters {
+        grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+        gap: 7px;
+    }
+}
+
+/* ---------------------- Уменьшение анимации ---------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+    }
+}
+
+</style>
+</head>
+<body>
+    <div class="app">
+
+        <header class="topbar">
+            <div class="brand">
+                <span class="brand-emoji" aria-hidden="true">🗣️</span>
+                <div class="brand-text">
+                    <h1>Говорящая клавиатура</h1>
+                    <p>Пиши — и я скажу это вслух!</p>
+                </div>
+            </div>
+
+            <button
+                id="voiceToggle"
+                class="voice-toggle"
+                type="button"
+                aria-pressed="true"
+                title="Включить или выключить озвучку">
+                <span class="voice-icon" aria-hidden="true">🔊</span>
+                <span class="voice-text">Озвучка включена</span>
+            </button>
+        </header>
+
+        <nav class="tabs" role="tablist" aria-label="Разделы приложения">
+            <button
+                class="tab is-active"
+                id="tabKeyboard"
+                data-tab="keyboard"
+                role="tab"
+                aria-selected="true"
+                aria-controls="panelKeyboard"
+                type="button">
+                <span aria-hidden="true">⌨️</span> Клавиатура
+            </button>
+            <button
+                class="tab"
+                id="tabDraw"
+                data-tab="draw"
+                role="tab"
+                aria-selected="false"
+                aria-controls="panelDraw"
+                type="button">
+                <span aria-hidden="true">🎨</span> Рисовалка
+            </button>
+        </nav>
+
+        <main>
+            <!-- ================= КЛАВИАТУРА ================= -->
+            <section
+                id="panelKeyboard"
+                class="panel is-active"
+                role="tabpanel"
+                aria-labelledby="tabKeyboard">
+
+                <div class="display" id="display" aria-live="polite" aria-atomic="true">
+                    <span id="displayText"></span><span class="caret" aria-hidden="true"></span>
+                    <span class="display-hint" id="displayHint">Нажимай кнопки — здесь появится текст</span>
+                </div>
+
+                <div class="kb-switch" role="tablist" aria-label="Тип клавиатуры">
+                    <button
+                        class="kb-switch-btn is-active"
+                        data-mode="digits"
+                        role="tab"
+                        aria-selected="true"
+                        type="button">🔢 Цифры</button>
+                    <button
+                        class="kb-switch-btn"
+                        data-mode="letters"
+                        role="tab"
+                        aria-selected="false"
+                        type="button">🔤 Буквы</button>
+                </div>
+
+                <div class="keyboard" id="keyboard" aria-label="Клавиатура"></div>
+
+                <div class="actions">
+                    <button class="action" data-action="space" type="button">
+                        <span aria-hidden="true">␣</span> Пробел
+                    </button>
+                    <button class="action" data-action="backspace" type="button">
+                        <span aria-hidden="true">⌫</span> Стереть
+                    </button>
+                    <button class="action action-speak" data-action="speak" type="button">
+                        <span aria-hidden="true">🔊</span> Сказать
+                    </button>
+                    <button class="action action-clear" data-action="clear" type="button">
+                        <span aria-hidden="true">🧹</span> Очистить
+                    </button>
+                </div>
+
+                <p class="tip">
+                    💡 Совет: можно печатать и на обычной клавиатуре. Enter — сказать всё слово,
+                    Backspace — стереть последний символ.
+                </p>
+            </section>
+
+            <!-- ================= РИСОВАЛКА ================= -->
+            <section
+                id="panelDraw"
+                class="panel"
+                role="tabpanel"
+                aria-labelledby="tabDraw"
+                hidden>
+
+                <div class="draw-toolbar">
+                    <div class="colors" id="colors" aria-label="Выбор цвета"></div>
+
+                    <label class="color-custom" title="Свой цвет">
+                        <input type="color" id="colorInput" value="#e74c3c" aria-label="Свой цвет">
+                    </label>
+
+                    <div class="sizes" id="sizes" aria-label="Толщина кисти"></div>
+
+                    <button id="eraserBtn" class="tool" type="button" aria-pressed="false">
+                        <span aria-hidden="true">🩹</span> Ластик
+                    </button>
+                    <button id="clearDraw" class="tool tool-clear" type="button">
+                        <span aria-hidden="true">🧹</span> Очистить
+                    </button>
+                    <button id="saveDraw" class="tool" type="button">
+                        <span aria-hidden="true">💾</span> Сохранить
+                    </button>
+                </div>
+
+                <div class="canvas-frame">
+                    <canvas id="canvas" aria-label="Поле для рисования"></canvas>
+                </div>
+
+                <p class="tip">
+                    🎨 Выбери цвет и рисуй пальцем или мышкой. Ластик стирает, «Сохранить» скачает картинку.
+                </p>
+            </section>
+        </main>
+
+        <footer class="footer">
+            Сделано для маленьких почемучек 💜
+        </footer>
+    </div>
+
+    <noscript>
+        <p style="text-align:center;padding:24px;font-family:sans-serif">
+            Для работы приложения нужен включённый JavaScript.
+        </p>
+    </noscript>
+
+    <script>
+/* =========================================================
+   Говорящая клавиатура и рисовалка
+   - нажал цифру/букву -> приложение говорит её вслух;
+   - озвучку можно выключить;
+   - отдельная рисовалка: цвет, толщина, ластик, очистка, сохранение.
+   ========================================================= */
+
+'use strict';
+
+(function () {
+    // ----------------------------- константы -----------------------------
+
+    const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
+    const LETTERS = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ'.split('');
+
+    const KEY_COLORS = [
+        '#ff6b9d', '#ff9f43', '#26de81', '#45aaf2', '#6c5ce7',
+        '#e74c3c', '#00b894', '#a55eea', '#fd9644', '#3b82f6'
+    ];
+    const DRAW_COLORS = [
+        '#e74c3c', '#ff9f43', '#ffd32a', '#26de81', '#00b894',
+        '#45aaf2', '#6c5ce7', '#a55eea', '#ff6b9d', '#2d2a4a'
+    ];
+    const BRUSH_SIZES = [6, 12, 22];
+
+    const MAX_LENGTH = 120;
+    const STORAGE_VOICE = 'kidsSpeakDraw.voice';
+
+    // ----------------------------- элементы ------------------------------
+
+    const $ = (id) => document.getElementById(id);
+
+    const display = $('display');
+    const displayText = $('displayText');
+    const keyboard = $('keyboard');
+    const voiceToggle = $('voiceToggle');
+
+    const tabButtons = Array.from(document.querySelectorAll('[data-tab]'));
+    const panels = { keyboard: $('panelKeyboard'), draw: $('panelDraw') };
+    const modeButtons = Array.from(document.querySelectorAll('[data-mode]'));
+
+    const canvas = $('canvas');
+    const ctx = canvas.getContext('2d');
+    const colorsEl = $('colors');
+    const sizesEl = $('sizes');
+    const colorInput = $('colorInput');
+    const eraserBtn = $('eraserBtn');
+    const clearDrawBtn = $('clearDraw');
+    const saveDrawBtn = $('saveDraw');
+
+    // ----------------------------- озвучка -------------------------------
+
+    const synth = window.speechSynthesis;
+    const speechSupported =
+        !!synth && typeof window.SpeechSynthesisUtterance === 'function';
+
+    let voices = [];
+    let voiceEnabled = true;
+
+    function loadVoices() {
+        if (!synth) return;
+        voices = synth.getVoices() || [];
+    }
+
+    if (speechSupported) {
+        loadVoices();
+        if (typeof synth.addEventListener === 'function') {
+            synth.addEventListener('voiceschanged', loadVoices);
+        }
+        synth.onvoiceschanged = loadVoices;
+    }
+
+    function pickRussianVoice() {
+        if (!voices.length) return null;
+
+        const normalized = (lang) => (lang || '').toLowerCase().replace('_', '-');
+        const exact = voices.find((voice) => normalized(voice.lang) === 'ru-ru');
+        if (exact) return exact;
+
+        return voices.find((voice) => normalized(voice.lang).indexOf('ru') === 0) || null;
+    }
+
+    function speak(text) {
+        if (!speechSupported || !voiceEnabled) return;
+
+        const value = String(text == null ? '' : text).trim();
+        if (!value) return;
+
+        try {
+            synth.cancel();
+        } catch (error) {
+            /* некоторые браузеры кидают ошибку — не страшно */
+        }
+
+        const utterance = new SpeechSynthesisUtterance(value);
+        const voice = pickRussianVoice();
+        if (voice) utterance.voice = voice;
+        utterance.lang = 'ru-RU';
+        utterance.rate = 0.92;
+        utterance.pitch = 1.1;
+        utterance.volume = 1;
+
+        try {
+            synth.speak(utterance);
+        } catch (error) {
+            /* игнорируем */
+        }
+    }
+
+    function readVoicePreference() {
+        try {
+            const saved = localStorage.getItem(STORAGE_VOICE);
+            if (saved === '0') return false;
+            if (saved === '1') return true;
+        } catch (error) {
+            /* localStorage может быть отключён */
+        }
+        return true;
+    }
+
+    function updateVoiceUI() {
+        voiceToggle.classList.toggle('is-off', !voiceEnabled);
+        voiceToggle.setAttribute('aria-pressed', String(voiceEnabled));
+
+        const icon = voiceToggle.querySelector('.voice-icon');
+        const text = voiceToggle.querySelector('.voice-text');
+
+        if (icon) icon.textContent = voiceEnabled ? '🔊' : '🔇';
+        if (text) {
+            text.textContent = voiceEnabled
+                ? 'Озвучка включена'
+                : 'Озвучка выключена';
+        }
+        voiceToggle.title = voiceEnabled
+            ? 'Выключить озвучку'
+            : 'Включить озвучку';
+    }
+
+    if (speechSupported) {
+        voiceEnabled = readVoicePreference();
+        updateVoiceUI();
+    } else {
+        voiceEnabled = false;
+        voiceToggle.disabled = true;
+        voiceToggle.classList.add('is-off');
+        const text = voiceToggle.querySelector('.voice-text');
+        if (text) text.textContent = 'Озвучка не поддерживается';
+    }
+
+    voiceToggle.addEventListener('click', function () {
+        if (!speechSupported) return;
+
+        voiceEnabled = !voiceEnabled;
+
+        try {
+            localStorage.setItem(STORAGE_VOICE, voiceEnabled ? '1' : '0');
+        } catch (error) {
+            /* игнорируем */
+        }
+
+        if (!voiceEnabled && synth) {
+            try {
+                synth.cancel();
+            } catch (error) {
+                /* игнорируем */
+            }
+        }
+
+        updateVoiceUI();
+
+        if (voiceEnabled) speak('Озвучка включена');
+    });
+
+    // ----------------------------- текст на экране -----------------------
+
+    let text = '';
+
+    function updateDisplay() {
+        displayText.textContent = text;
+        display.classList.toggle('is-empty', text.length === 0);
+    }
+
+    function appendChar(char) {
+        if (!char) return;
+        if (text.length === 0 && char === ' ') return;
+        if (text.length >= MAX_LENGTH) return;
+
+        text += char;
+        updateDisplay();
+
+        if (char.trim()) speak(char);
+    }
+
+    function backspace() {
+        if (!text) return;
+        text = text.slice(0, -1);
+        updateDisplay();
+    }
+
+    function clearText() {
+        text = '';
+        updateDisplay();
+
+        if (synth) {
+            try {
+                synth.cancel();
+            } catch (error) {
+                /* игнорируем */
+            }
+        }
+    }
+
+    function speakWholeText() {
+        if (!text.trim()) {
+            speak('Напиши что-нибудь');
+            return;
+        }
+        speak(text);
+    }
+
+    // ----------------------------- клавиатура ----------------------------
+
+    function isLightColor(hex) {
+        const value = String(hex).replace('#', '');
+        const full = value.length === 3
+            ? value.split('').map((c) => c + c).join('')
+            : value;
+
+        const r = parseInt(full.slice(0, 2), 16);
+        const g = parseInt(full.slice(2, 4), 16);
+        const b = parseInt(full.slice(4, 6), 16);
+
+        return (0.299 * r + 0.587 * g + 0.114 * b) > 168;
+    }
+
+    function buildKeyboard(mode) {
+        keyboard.innerHTML = '';
+        keyboard.classList.toggle('mode-letters', mode === 'letters');
+
+        const keys = mode === 'digits' ? DIGITS : LETTERS;
+
+        keys.forEach(function (key, index) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'key';
+            button.dataset.key = key;
+            button.textContent = key;
+
+            const color = KEY_COLORS[index % KEY_COLORS.length];
+            button.style.setProperty('--key-color', color);
+            button.style.color = isLightColor(color) ? '#2d2a4a' : '#ffffff';
+
+            if (key === '0') button.classList.add('wide');
+
+            button.setAttribute(
+                'aria-label',
+                mode === 'digits' ? 'Цифра ' + key : 'Буква ' + key
+            );
+
+            keyboard.appendChild(button);
+        });
+    }
+
+    function flashKey(char) {
+        const button = Array.from(keyboard.querySelectorAll('.key')).find(
+            (item) => item.dataset.key === char
+        );
+        if (!button) return;
+
+        button.classList.add('is-pressed');
+        window.setTimeout(function () {
+            button.classList.remove('is-pressed');
+        }, 130);
+    }
+
+    keyboard.addEventListener('click', function (event) {
+        const button = event.target.closest('.key');
+        if (!button) return;
+
+        const char = button.dataset.key;
+        appendChar(char);
+        flashKey(char);
+    });
+
+    modeButtons.forEach(function (button) {
+        button.addEventListener('click', function () {
+            const mode = button.dataset.mode;
+
+            modeButtons.forEach(function (item) {
+                const active = item === button;
+                item.classList.toggle('is-active', active);
+                item.setAttribute('aria-selected', String(active));
+            });
+
+            buildKeyboard(mode);
+            speak(mode === 'digits' ? 'Цифры' : 'Буквы');
+        });
+    });
+
+    document.querySelectorAll('[data-action]').forEach(function (button) {
+        button.addEventListener('click', function () {
+            const action = button.dataset.action;
+
+            if (action === 'space') appendChar(' ');
+            else if (action === 'backspace') backspace();
+            else if (action === 'speak') speakWholeText();
+            else if (action === 'clear') clearText();
+        });
+    });
+
+    // ----------------------------- вкладки -------------------------------
+
+    let activeTab = 'keyboard';
+
+    function switchTab(name, updateHash) {
+        activeTab = name;
+
+        tabButtons.forEach(function (button) {
+            const active = button.dataset.tab === name;
+            button.classList.toggle('is-active', active);
+            button.setAttribute('aria-selected', String(active));
+        });
+
+        Object.keys(panels).forEach(function (key) {
+            const panel = panels[key];
+            const active = key === name;
+            panel.hidden = !active;
+            panel.classList.toggle('is-active', active);
+        });
+
+        if (name === 'draw') {
+            window.requestAnimationFrame(resizeCanvas);
+        }
+
+        if (updateHash !== false && window.history && history.replaceState) {
+            try {
+                history.replaceState(null, '', '#' + name);
+            } catch (error) {
+                /* file:// может не разрешать — не страшно */
+            }
+        }
+    }
+
+    tabButtons.forEach(function (button) {
+        button.addEventListener('click', function () {
+            switchTab(button.dataset.tab);
+        });
+    });
+
+    // ----------------------------- обычная клавиатура --------------------
+
+    document.addEventListener('keydown', function (event) {
+        if (activeTab !== 'keyboard') return;
+        if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+        const element = document.activeElement;
+        if (
+            element &&
+            (element.tagName === 'INPUT' ||
+                element.tagName === 'TEXTAREA' ||
+                element.isContentEditable)
+        ) {
+            return;
+        }
+
+        if (event.key === 'Backspace') {
+            event.preventDefault();
+            backspace();
+            return;
+        }
+
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            speakWholeText();
+            return;
+        }
+
+        if (event.key === ' ') {
+            event.preventDefault();
+            appendChar(' ');
+            return;
+        }
+
+        if (event.key.length === 1) {
+            let char = event.key;
+            if (/[а-яё]/i.test(char)) char = char.toUpperCase();
+
+            if (/^[0-9]$/.test(char) || /^[А-ЯЁ]$/.test(char)) {
+                event.preventDefault();
+                appendChar(char);
+                flashKey(char);
+            }
+        }
+    });
+
+    // ----------------------------- рисовалка -----------------------------
+
+    let strokes = [];
+    let currentStroke = null;
+    let isDrawing = false;
+    let brushSize = BRUSH_SIZES[1];
+    let activeColor = DRAW_COLORS[0];
+    let eraser = false;
+    let dpr = 1;
+
+    // палитра
+    DRAW_COLORS.forEach(function (color, index) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'swatch' + (index === 0 ? ' is-active' : '');
+        button.style.background = color;
+        button.dataset.color = color;
+        button.setAttribute('aria-label', 'Цвет ' + color);
+        colorsEl.appendChild(button);
+    });
+
+    // толщина кисти
+    BRUSH_SIZES.forEach(function (size) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'size-btn' + (size === brushSize ? ' is-active' : '');
+        button.dataset.size = String(size);
+        button.setAttribute('aria-label', 'Толщина ' + size);
+
+        const dot = document.createElement('span');
+        dot.className = 'size-dot';
+        const dotSize = 6 + Math.round((size / BRUSH_SIZES[BRUSH_SIZES.length - 1]) * 16);
+        dot.style.width = dotSize + 'px';
+        dot.style.height = dotSize + 'px';
+
+        button.appendChild(dot);
+        sizesEl.appendChild(button);
+    });
+
+    function updateTools() {
+        Array.from(colorsEl.children).forEach(function (button) {
+            const active = !eraser && button.dataset.color === activeColor;
+            button.classList.toggle('is-active', active);
+        });
+
+        Array.from(sizesEl.children).forEach(function (button) {
+            button.classList.toggle('is-active', Number(button.dataset.size) === brushSize);
+        });
+
+        eraserBtn.classList.toggle('is-active', eraser);
+        eraserBtn.setAttribute('aria-pressed', String(eraser));
+    }
+
+    function setColor(color) {
+        activeColor = color;
+        eraser = false;
+        colorInput.value = color;
+        updateTools();
+    }
+
+    colorsEl.addEventListener('click', function (event) {
+        const button = event.target.closest('.swatch');
+        if (button) setColor(button.dataset.color);
+    });
+
+    sizesEl.addEventListener('click', function (event) {
+        const button = event.target.closest('.size-btn');
+        if (!button) return;
+
+        brushSize = Number(button.dataset.size);
+        updateTools();
+    });
+
+    colorInput.addEventListener('input', function () {
+        setColor(colorInput.value);
+    });
+
+    eraserBtn.addEventListener('click', function () {
+        eraser = !eraser;
+        updateTools();
+    });
+
+    clearDrawBtn.addEventListener('click', function () {
+        strokes = [];
+        currentStroke = null;
+        isDrawing = false;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+    });
+
+    saveDrawBtn.addEventListener('click', saveDrawing);
+
+    function resizeCanvas() {
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width < 2 || rect.height < 2) return;
+
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        const width = Math.round(rect.width * dpr);
+        const height = Math.round(rect.height * dpr);
+
+        if (canvas.width === width && canvas.height === height) return;
+
+        canvas.width = width;
+        canvas.height = height;
+        renderAll();
+    }
+
+    if ('ResizeObserver' in window) {
+        new ResizeObserver(function () {
+            window.requestAnimationFrame(resizeCanvas);
+        }).observe(canvas);
+    } else {
+        window.addEventListener('resize', function () {
+            window.requestAnimationFrame(resizeCanvas);
+        });
+    }
+
+    window.addEventListener('orientationchange', function () {
+        window.setTimeout(resizeCanvas, 200);
+    });
+
+    function applyStrokeStyle(stroke) {
+        ctx.globalCompositeOperation = stroke.erase ? 'destination-out' : 'source-over';
+        ctx.lineWidth = Math.max(1, stroke.size * dpr);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = stroke.color;
+        ctx.fillStyle = stroke.color;
+    }
+
+    function renderStroke(stroke) {
+        const width = canvas.width;
+        const height = canvas.height;
+        if (!width || !height || !stroke.points.length) return;
+
+        applyStrokeStyle(stroke);
+
+        if (stroke.points.length === 1) {
+            const point = stroke.points[0];
+            ctx.beginPath();
+            ctx.arc(
+                point.x * width,
+                point.y * height,
+                Math.max(0.5, (stroke.size * dpr) / 2),
+                0,
+                Math.PI * 2
+            );
+            ctx.fill();
+            return;
+        }
+
+        ctx.beginPath();
+        ctx.moveTo(stroke.points[0].x * width, stroke.points[0].y * height);
+
+        for (let i = 1; i < stroke.points.length; i += 1) {
+            ctx.lineTo(stroke.points[i].x * width, stroke.points[i].y * height);
+        }
+
+        ctx.stroke();
+    }
+
+    function renderAll() {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        strokes.forEach(renderStroke);
+
+        ctx.globalCompositeOperation = 'source-over';
+    }
+
+    function paintSegment(stroke, from, to) {
+        applyStrokeStyle(stroke);
+        ctx.beginPath();
+        ctx.moveTo(from.x * canvas.width, from.y * canvas.height);
+        ctx.lineTo(to.x * canvas.width, to.y * canvas.height);
+        ctx.stroke();
+    }
+
+    function pointFromEvent(event) {
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return { x: 0, y: 0 };
+
+        const x = (event.clientX - rect.left) / rect.width;
+        const y = (event.clientY - rect.top) / rect.height;
+
+        return {
+            x: Math.min(1, Math.max(0, x)),
+            y: Math.min(1, Math.max(0, y))
+        };
+    }
+
+    canvas.addEventListener('pointerdown', function (event) {
+        if (event.pointerType === 'mouse' && event.button !== 0) return;
+        if (!canvas.width) resizeCanvas();
+
+        event.preventDefault();
+
+        try {
+            canvas.setPointerCapture(event.pointerId);
+        } catch (error) {
+            /* игнорируем */
+        }
+
+        const point = pointFromEvent(event);
+
+        currentStroke = {
+            points: [point],
+            color: activeColor,
+            size: brushSize,
+            erase: eraser
+        };
+
+        strokes.push(currentStroke);
+        isDrawing = true;
+        renderStroke(currentStroke);
+    });
+
+    canvas.addEventListener('pointermove', function (event) {
+        if (!isDrawing || !currentStroke) return;
+
+        event.preventDefault();
+
+        let events = typeof event.getCoalescedEvents === 'function'
+            ? event.getCoalescedEvents()
+            : [event];
+
+        if (!events || events.length === 0) {
+            events = [event];
+        }
+
+        events.forEach(function (sample) {
+            const point = pointFromEvent(sample);
+            const last = currentStroke.points[currentStroke.points.length - 1];
+
+            const dx = (point.x - last.x) * canvas.width;
+            const dy = (point.y - last.y) * canvas.height;
+
+            if (Math.hypot(dx, dy) < 0.9) return;
+
+            currentStroke.points.push(point);
+            paintSegment(currentStroke, last, point);
+        });
+    });
+
+    function finishStroke(event) {
+        if (!isDrawing) return;
+
+        isDrawing = false;
+        currentStroke = null;
+        ctx.globalCompositeOperation = 'source-over';
+
+        if (event && event.pointerId != null) {
+            try {
+                canvas.releasePointerCapture(event.pointerId);
+            } catch (error) {
+                /* игнорируем */
+            }
+        }
+    }
+
+    canvas.addEventListener('pointerup', finishStroke);
+    canvas.addEventListener('pointercancel', finishStroke);
+    canvas.addEventListener('pointerleave', function (event) {
+        if (event.pointerType === 'mouse') finishStroke(event);
+    });
+
+    function saveDrawing() {
+        if (!canvas.width || !canvas.height) return;
+
+        const temp = document.createElement('canvas');
+        temp.width = canvas.width;
+        temp.height = canvas.height;
+
+        const tempCtx = temp.getContext('2d');
+        tempCtx.fillStyle = '#ffffff';
+        tempCtx.fillRect(0, 0, temp.width, temp.height);
+        tempCtx.drawImage(canvas, 0, 0);
+
+        function download(url) {
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'рисунок.png';
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+        }
+
+        if (typeof temp.toBlob === 'function') {
+            temp.toBlob(function (blob) {
+                if (!blob) return;
+                const url = URL.createObjectURL(blob);
+                download(url);
+                window.setTimeout(function () {
+                    URL.revokeObjectURL(url);
+                }, 1500);
+            }, 'image/png');
+        } else {
+            download(temp.toDataURL('image/png'));
+        }
+    }
+
+    // ----------------------------- запуск --------------------------------
+
+    function init() {
+        buildKeyboard('digits');
+        updateDisplay();
+        updateTools();
+
+        if (window.location.hash === '#draw') {
+            switchTab('draw', false);
+        }
+
+        window.requestAnimationFrame(function () {
+            resizeCanvas();
+        });
+    }
+
+    init();
+})();
+
+</script>
+</body>
+</html>
