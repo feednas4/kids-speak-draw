@@ -1,8 +1,10 @@
 /* =========================================================
    Говорящая клавиатура и рисовалка
-   - нажал цифру/букву -> приложение говорит её вслух;
+   - цифры и буквы: русские и узбекские;
+   - цифры можно читать по одной (1 · 2 · 3) или числом (123);
    - озвучку можно выключить;
-   - отдельная рисовалка: цвет, толщина, ластик, очистка, сохранение.
+   - рисовалка: цвет, толщина, ластик, очистка, сохранение,
+     режим «во весь экран».
    ========================================================= */
 
 'use strict';
@@ -10,8 +12,27 @@
 (function () {
     // ----------------------------- константы -----------------------------
 
-    const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
-    const LETTERS = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ'.split('');
+    const DIGIT_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '0'];
+
+    const LETTERS_RU = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ'.split('');
+    // Узбекский латинский алфавит (без редко используемого ʼ)
+    const LETTERS_UZ = [
+        'A', 'B', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N',
+        'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'X', 'Y', 'Z',
+        "O'", "G'", 'SH', 'CH', 'NG'
+    ];
+    const LETTERS_BY_LANG = { ru: LETTERS_RU, uz: LETTERS_UZ };
+
+    const RU_UNITS = ['ноль', 'один', 'два', 'три', 'четыре', 'пять', 'шесть', 'семь', 'восемь', 'девять'];
+    const RU_TEENS = ['десять', 'одиннадцать', 'двенадцать', 'тринадцать', 'четырнадцать',
+        'пятнадцать', 'шестнадцать', 'семнадцать', 'восемнадцать', 'девятнадцать'];
+    const RU_TENS = ['', '', 'двадцать', 'тридцать', 'сорок', 'пятьдесят',
+        'шестьдесят', 'семьдесят', 'восемьдесят', 'девяносто'];
+    const RU_HUNDREDS = ['', 'сто', 'двести', 'триста', 'четыреста', 'пятьсот',
+        'шестьсот', 'семьсот', 'восемьсот', 'девятьсот'];
+
+    const UZ_UNITS = ['nol', 'bir', 'ikki', 'uch', "to'rt", 'besh', 'olti', 'yetti', 'sakkiz', "to'qqiz"];
+    const UZ_TENS = ['', "o'n", 'yigirma', "o'ttiz", 'qirq', 'ellik', 'oltmish', 'yetmish', 'sakson', "to'qson"];
 
     const KEY_COLORS = [
         '#ff6b9d', '#ff9f43', '#26de81', '#45aaf2', '#6c5ce7',
@@ -25,6 +46,7 @@
 
     const MAX_LENGTH = 120;
     const STORAGE_VOICE = 'kidsSpeakDraw.voice';
+    const STORAGE_LANG = 'kidsSpeakDraw.lang';
 
     // ----------------------------- элементы ------------------------------
 
@@ -38,6 +60,9 @@
     const tabButtons = Array.from(document.querySelectorAll('[data-tab]'));
     const panels = { keyboard: $('panelKeyboard'), draw: $('panelDraw') };
     const modeButtons = Array.from(document.querySelectorAll('[data-mode]'));
+    const langButtons = Array.from(document.querySelectorAll('[data-lang]'));
+    const digitModeButtons = Array.from(document.querySelectorAll('[data-digitmode]'));
+    const digitModeSwitch = $('digitModeSwitch');
 
     const canvas = $('canvas');
     const ctx = canvas.getContext('2d');
@@ -47,6 +72,14 @@
     const eraserBtn = $('eraserBtn');
     const clearDrawBtn = $('clearDraw');
     const saveDrawBtn = $('saveDraw');
+    const fullscreenBtn = $('fullscreenDraw');
+
+    // ----------------------------- состояние -----------------------------
+
+    let lang = 'ru';          // 'ru' | 'uz'
+    let kbMode = 'digits';    // 'digits' | 'letters'
+    let digitMode = 'single'; // 'single' (1 · 2 · 3) | 'number' (123)
+    let text = '';
 
     // ----------------------------- озвучка -------------------------------
 
@@ -70,21 +103,25 @@
         synth.onvoiceschanged = loadVoices;
     }
 
-    function pickRussianVoice() {
+    function pickVoice(code) {
         if (!voices.length) return null;
 
-        const normalized = (lang) => (lang || '').toLowerCase().replace('_', '-');
-        const exact = voices.find((voice) => normalized(voice.lang) === 'ru-ru');
-        if (exact) return exact;
+        const normalized = (value) => (value || '').toLowerCase().replace('_', '-');
+        const exact = code === 'uz' ? 'uz-uz' : 'ru-ru';
+        const prefix = code === 'uz' ? 'uz' : 'ru';
 
-        return voices.find((voice) => normalized(voice.lang).indexOf('ru') === 0) || null;
+        return voices.find((voice) => normalized(voice.lang) === exact) ||
+            voices.find((voice) => normalized(voice.lang).indexOf(prefix) === 0) ||
+            null;
     }
 
-    function speak(text) {
+    function speak(value, forcedLang) {
         if (!speechSupported || !voiceEnabled) return;
 
-        const value = String(text == null ? '' : text).trim();
-        if (!value) return;
+        const str = String(value == null ? '' : value).trim();
+        if (!str) return;
+
+        const speechLang = forcedLang === 'ru' || forcedLang === 'uz' ? forcedLang : lang;
 
         try {
             synth.cancel();
@@ -92,12 +129,13 @@
             /* некоторые браузеры кидают ошибку — не страшно */
         }
 
-        const utterance = new SpeechSynthesisUtterance(value);
-        const voice = pickRussianVoice();
+        const utterance = new SpeechSynthesisUtterance(str);
+        const voice = pickVoice(speechLang);
         if (voice) utterance.voice = voice;
-        utterance.lang = 'ru-RU';
-        utterance.rate = 0.92;
-        utterance.pitch = 1.1;
+
+        utterance.lang = speechLang === 'uz' ? 'uz-UZ' : 'ru-RU';
+        utterance.rate = 0.9;
+        utterance.pitch = 1.05;
         utterance.volume = 1;
 
         try {
@@ -118,16 +156,26 @@
         return true;
     }
 
+    function readLangPreference() {
+        try {
+            const saved = localStorage.getItem(STORAGE_LANG);
+            if (saved === 'uz') return 'uz';
+        } catch (error) {
+            /* игнорируем */
+        }
+        return 'ru';
+    }
+
     function updateVoiceUI() {
         voiceToggle.classList.toggle('is-off', !voiceEnabled);
         voiceToggle.setAttribute('aria-pressed', String(voiceEnabled));
 
         const icon = voiceToggle.querySelector('.voice-icon');
-        const text = voiceToggle.querySelector('.voice-text');
+        const label = voiceToggle.querySelector('.voice-text');
 
         if (icon) icon.textContent = voiceEnabled ? '🔊' : '🔇';
-        if (text) {
-            text.textContent = voiceEnabled
+        if (label) {
+            label.textContent = voiceEnabled
                 ? 'Озвучка включена'
                 : 'Озвучка выключена';
         }
@@ -143,8 +191,8 @@
         voiceEnabled = false;
         voiceToggle.disabled = true;
         voiceToggle.classList.add('is-off');
-        const text = voiceToggle.querySelector('.voice-text');
-        if (text) text.textContent = 'Озвучка не поддерживается';
+        const label = voiceToggle.querySelector('.voice-text');
+        if (label) label.textContent = 'Озвучка не поддерживается';
     }
 
     voiceToggle.addEventListener('click', function () {
@@ -171,29 +219,116 @@
         if (voiceEnabled) speak('Озвучка включена');
     });
 
-    // ----------------------------- текст на экране -----------------------
+    // ----------------------------- числа словами -------------------------
 
-    let text = '';
+    function numberToWordsRu(n) {
+        if (n < 10) return RU_UNITS[n];
+        if (n < 20) return RU_TEENS[n - 10];
+        if (n < 100) {
+            const tens = Math.floor(n / 10);
+            const rest = n % 10;
+            return RU_TENS[tens] + (rest ? ' ' + RU_UNITS[rest] : '');
+        }
+        if (n < 1000) {
+            const hundreds = Math.floor(n / 100);
+            const rest = n % 100;
+            return RU_HUNDREDS[hundreds] + (rest ? ' ' + numberToWordsRu(rest) : '');
+        }
+        return '';
+    }
+
+    function numberToWordsUz(n) {
+        if (n < 10) return UZ_UNITS[n];
+        if (n < 100) {
+            const tens = Math.floor(n / 10);
+            const rest = n % 10;
+            return UZ_TENS[tens] + (rest ? ' ' + UZ_UNITS[rest] : '');
+        }
+        if (n < 1000) {
+            const hundreds = Math.floor(n / 100);
+            const rest = n % 100;
+            const head = hundreds === 1 ? 'yuz' : UZ_UNITS[hundreds] + ' yuz';
+            return head + (rest ? ' ' + numberToWordsUz(rest) : '');
+        }
+        return '';
+    }
+
+    function digitWord(key) {
+        if (key === '10') return lang === 'uz' ? "o'n" : 'десять';
+
+        const n = Number(key);
+        if (!Number.isFinite(n)) return '';
+
+        if (n < 10) {
+            return lang === 'uz' ? UZ_UNITS[n] : RU_UNITS[n];
+        }
+        return lang === 'uz' ? numberToWordsUz(n) : numberToWordsRu(n);
+    }
+
+    function spokenNumber(value) {
+        const digits = String(value).replace(/\D/g, '');
+        if (!digits) return '';
+
+        const n = Number(digits);
+        if (!Number.isFinite(n)) return '';
+
+        if (n > 999) {
+            // больше сотен — читаем по цифрам, чтобы не путать
+            return digits.split('').map(function (char) {
+                return lang === 'uz' ? UZ_UNITS[Number(char)] : RU_UNITS[Number(char)];
+            }).join(' ');
+        }
+
+        return lang === 'uz' ? numberToWordsUz(n) : numberToWordsRu(n);
+    }
+
+    // ----------------------------- текст на экране -----------------------
 
     function updateDisplay() {
         displayText.textContent = text;
         display.classList.toggle('is-empty', text.length === 0);
     }
 
-    function appendChar(char) {
+    function appendLetter(char) {
         if (!char) return;
-        if (text.length === 0 && char === ' ') return;
         if (text.length >= MAX_LENGTH) return;
 
         text += char;
         updateDisplay();
 
-        if (char.trim()) speak(char);
+        // нижний регистр — чтобы iPhone не говорил «заглавная буква А»
+        speak(char.toLowerCase());
+    }
+
+    function appendDigit(key) {
+        if (key !== '10' && !/^[0-9]$/.test(key)) return;
+
+        if (digitMode === 'single') {
+            if (text.length >= MAX_LENGTH) return;
+
+            text += key + ' ';
+            updateDisplay();
+            speak(digitWord(key));
+            return;
+        }
+
+        // режим «число»: 1 → 12 → 123, без пробелов
+        text += key;
+        updateDisplay();
+        speak(spokenNumber(text));
     }
 
     function backspace() {
         if (!text) return;
-        text = text.slice(0, -1);
+
+        if (kbMode === 'digits' && digitMode === 'single') {
+            const tokens = text.trim().split(/\s+/).filter(Boolean);
+            tokens.pop();
+            text = tokens.length ? tokens.join(' ') + ' ' : '';
+        } else {
+            text = text.slice(0, -1);
+        }
+
         updateDisplay();
     }
 
@@ -211,11 +346,19 @@
     }
 
     function speakWholeText() {
-        if (!text.trim()) {
-            speak('Напиши что-нибудь');
+        const value = text.trim();
+
+        if (!value) {
+            speak(lang === 'uz' ? 'Yozing' : 'Напиши что-нибудь');
             return;
         }
-        speak(text);
+
+        if (kbMode === 'digits' && digitMode === 'number') {
+            speak(spokenNumber(value));
+            return;
+        }
+
+        speak(kbMode === 'letters' ? value.toLowerCase() : value);
     }
 
     // ----------------------------- клавиатура ----------------------------
@@ -233,11 +376,13 @@
         return (0.299 * r + 0.587 * g + 0.114 * b) > 168;
     }
 
-    function buildKeyboard(mode) {
+    function buildKeyboard() {
         keyboard.innerHTML = '';
-        keyboard.classList.toggle('mode-letters', mode === 'letters');
 
-        const keys = mode === 'digits' ? DIGITS : LETTERS;
+        const isLetters = kbMode === 'letters';
+        keyboard.classList.toggle('mode-letters', isLetters);
+
+        const keys = isLetters ? LETTERS_BY_LANG[lang] : DIGIT_KEYS;
 
         keys.forEach(function (key, index) {
             const button = document.createElement('button');
@@ -250,12 +395,18 @@
             button.style.setProperty('--key-color', color);
             button.style.color = isLightColor(color) ? '#2d2a4a' : '#ffffff';
 
-            if (key === '0') button.classList.add('wide');
+            if (!isLetters) {
+                if (key === '0') button.classList.add('span-2');
+                if (key === '10') button.classList.add('key-ten');
+            }
 
-            button.setAttribute(
-                'aria-label',
-                mode === 'digits' ? 'Цифра ' + key : 'Буква ' + key
-            );
+            let label;
+            if (!isLetters) {
+                label = key === '10' ? 'Число 10' : 'Цифра ' + key;
+            } else {
+                label = lang === 'uz' ? 'Harf ' + key : 'Буква ' + key;
+            }
+            button.setAttribute('aria-label', label);
 
             keyboard.appendChild(button);
         });
@@ -278,22 +429,84 @@
         if (!button) return;
 
         const char = button.dataset.key;
-        appendChar(char);
+
+        if (kbMode === 'digits') {
+            appendDigit(char);
+        } else {
+            appendLetter(char);
+        }
+
         flashKey(char);
     });
 
+    function updateModeUI() {
+        modeButtons.forEach(function (button) {
+            const active = button.dataset.mode === kbMode;
+            button.classList.toggle('is-active', active);
+            button.setAttribute('aria-selected', String(active));
+        });
+
+        langButtons.forEach(function (button) {
+            const active = button.dataset.lang === lang;
+            button.classList.toggle('is-active', active);
+            button.setAttribute('aria-pressed', String(active));
+        });
+
+        digitModeButtons.forEach(function (button) {
+            const active = button.dataset.digitmode === digitMode;
+            button.classList.toggle('is-active', active);
+            button.setAttribute('aria-selected', String(active));
+        });
+
+        if (digitModeSwitch) {
+            digitModeSwitch.hidden = kbMode !== 'digits';
+        }
+    }
+
     modeButtons.forEach(function (button) {
         button.addEventListener('click', function () {
-            const mode = button.dataset.mode;
+            kbMode = button.dataset.mode === 'letters' ? 'letters' : 'digits';
+            clearText();
+            buildKeyboard();
+            updateModeUI();
+            speak(kbMode === 'letters'
+                ? (lang === 'uz' ? 'Harflar' : 'Буквы')
+                : (lang === 'uz' ? 'Raqamlar' : 'Цифры'));
+        });
+    });
 
-            modeButtons.forEach(function (item) {
-                const active = item === button;
-                item.classList.toggle('is-active', active);
-                item.setAttribute('aria-selected', String(active));
-            });
+    langButtons.forEach(function (button) {
+        button.addEventListener('click', function () {
+            const next = button.dataset.lang === 'uz' ? 'uz' : 'ru';
+            if (next === lang) return;
 
-            buildKeyboard(mode);
-            speak(mode === 'digits' ? 'Цифры' : 'Буквы');
+            lang = next;
+
+            try {
+                localStorage.setItem(STORAGE_LANG, lang);
+            } catch (error) {
+                /* игнорируем */
+            }
+
+            clearText();
+            buildKeyboard();
+            updateModeUI();
+            speak(lang === 'uz' ? "O'zbek tili" : 'Русский язык');
+        });
+    });
+
+    digitModeButtons.forEach(function (button) {
+        button.addEventListener('click', function () {
+            const next = button.dataset.digitmode === 'number' ? 'number' : 'single';
+            if (next === digitMode) return;
+
+            digitMode = next;
+            clearText();
+            buildKeyboard();
+            updateModeUI();
+            speak(digitMode === 'number'
+                ? (lang === 'uz' ? 'Son' : 'Число')
+                : (lang === 'uz' ? 'Bittadan' : 'По одной'));
         });
     });
 
@@ -301,10 +514,16 @@
         button.addEventListener('click', function () {
             const action = button.dataset.action;
 
-            if (action === 'space') appendChar(' ');
-            else if (action === 'backspace') backspace();
-            else if (action === 'speak') speakWholeText();
-            else if (action === 'clear') clearText();
+            if (action === 'space') {
+                if (kbMode === 'digits' && digitMode === 'number') return;
+                appendLetter(' ');
+            } else if (action === 'backspace') {
+                backspace();
+            } else if (action === 'speak') {
+                speakWholeText();
+            } else if (action === 'clear') {
+                clearText();
+            }
         });
     });
 
@@ -330,6 +549,8 @@
 
         if (name === 'draw') {
             window.requestAnimationFrame(resizeCanvas);
+        } else if (isFullscreen()) {
+            setFullscreen(false);
         }
 
         if (updateHash !== false && window.history && history.replaceState) {
@@ -350,6 +571,11 @@
     // ----------------------------- обычная клавиатура --------------------
 
     document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && isFullscreen()) {
+            setFullscreen(false);
+            return;
+        }
+
         if (activeTab !== 'keyboard') return;
         if (event.ctrlKey || event.metaKey || event.altKey) return;
 
@@ -376,20 +602,38 @@
         }
 
         if (event.key === ' ') {
+            if (kbMode === 'digits' && digitMode === 'number') return;
             event.preventDefault();
-            appendChar(' ');
+            appendLetter(' ');
             return;
         }
 
-        if (event.key.length === 1) {
-            let char = event.key;
-            if (/[а-яё]/i.test(char)) char = char.toUpperCase();
+        if (event.key.length !== 1) return;
 
-            if (/^[0-9]$/.test(char) || /^[А-ЯЁ]$/.test(char)) {
+        if (kbMode === 'digits') {
+            if (/^[0-9]$/.test(event.key)) {
                 event.preventDefault();
-                appendChar(char);
+                appendDigit(event.key);
+                flashKey(event.key);
+            }
+            return;
+        }
+
+        if (lang === 'ru') {
+            if (/^[а-яё]$/i.test(event.key)) {
+                event.preventDefault();
+                const char = event.key.toUpperCase();
+                appendLetter(char);
                 flashKey(char);
             }
+            return;
+        }
+
+        if (/^[a-z]$/i.test(event.key)) {
+            event.preventDefault();
+            const char = event.key.toUpperCase();
+            appendLetter(char);
+            flashKey(char);
         }
     });
 
@@ -483,6 +727,33 @@
     });
 
     saveDrawBtn.addEventListener('click', saveDrawing);
+
+    function isFullscreen() {
+        return panels.draw.classList.contains('is-fullscreen');
+    }
+
+    function setFullscreen(on) {
+        const enabled = Boolean(on);
+
+        panels.draw.classList.toggle('is-fullscreen', enabled);
+        document.body.classList.toggle('draw-fullscreen', enabled);
+
+        if (fullscreenBtn) {
+            fullscreenBtn.setAttribute('aria-pressed', String(enabled));
+            fullscreenBtn.innerHTML = enabled
+                ? '<span aria-hidden="true">✕</span> Выйти'
+                : '<span aria-hidden="true">⛶</span> Во весь экран';
+        }
+
+        window.requestAnimationFrame(resizeCanvas);
+        window.setTimeout(resizeCanvas, 260);
+    }
+
+    if (fullscreenBtn) {
+        fullscreenBtn.addEventListener('click', function () {
+            setFullscreen(!isFullscreen());
+        });
+    }
 
     function resizeCanvas() {
         const rect = canvas.getBoundingClientRect();
@@ -697,9 +968,12 @@
     // ----------------------------- запуск --------------------------------
 
     function init() {
-        buildKeyboard('digits');
+        lang = readLangPreference();
+
+        buildKeyboard();
         updateDisplay();
         updateTools();
+        updateModeUI();
 
         if (window.location.hash === '#draw') {
             switchTab('draw', false);
@@ -711,6 +985,13 @@
     }
 
     init();
+
+    // iOS Safari: не даём странице «приближаться» щипком
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (name) {
+        document.addEventListener(name, function (event) {
+            event.preventDefault();
+        }, { passive: false });
+    });
 
     // ----------------------------- PWA / офлайн ---------------------------
 

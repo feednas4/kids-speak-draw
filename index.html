@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#6c5ce7">
     <meta name="description" content="Говорящая клавиатура и рисовалка для детей: нажимай цифры и буквы — приложение называет их вслух. Можно выключить озвучку и порисовать.">
     <title>Говорящая клавиатура и рисовалка</title>
@@ -76,19 +76,52 @@
                     <span class="display-hint" id="displayHint">Нажимай кнопки — здесь появится текст</span>
                 </div>
 
-                <div class="kb-switch" role="tablist" aria-label="Тип клавиатуры">
-                    <button
-                        class="kb-switch-btn is-active"
-                        data-mode="digits"
-                        role="tab"
-                        aria-selected="true"
-                        type="button">🔢 Цифры</button>
-                    <button
-                        class="kb-switch-btn"
-                        data-mode="letters"
-                        role="tab"
-                        aria-selected="false"
-                        type="button">🔤 Буквы</button>
+                <div class="kb-controls">
+                    <div class="kb-switch kb-langs" role="group" aria-label="Язык">
+                        <button
+                            class="kb-switch-btn is-active"
+                            data-lang="ru"
+                            type="button">🇷🇺 Русский</button>
+                        <button
+                            class="kb-switch-btn"
+                            data-lang="uz"
+                            type="button">🇺🇿 O'zbekcha</button>
+                    </div>
+
+                    <div class="kb-switch kb-modes" role="tablist" aria-label="Тип клавиатуры">
+                        <button
+                            class="kb-switch-btn is-active"
+                            data-mode="digits"
+                            role="tab"
+                            aria-selected="true"
+                            type="button">🔢 Цифры</button>
+                        <button
+                            class="kb-switch-btn"
+                            data-mode="letters"
+                            role="tab"
+                            aria-selected="false"
+                            type="button">🔤 Буквы</button>
+                    </div>
+
+                    <div
+                        class="kb-switch kb-digitmode"
+                        id="digitModeSwitch"
+                        role="tablist"
+                        aria-label="Как читать цифры">
+                        <span class="kb-switch-label">Читать:</span>
+                        <button
+                            class="kb-switch-btn is-active"
+                            data-digitmode="single"
+                            role="tab"
+                            aria-selected="true"
+                            type="button">1 · 2 · 3</button>
+                        <button
+                            class="kb-switch-btn"
+                            data-digitmode="number"
+                            role="tab"
+                            aria-selected="false"
+                            type="button">123</button>
+                    </div>
                 </div>
 
                 <div class="keyboard" id="keyboard" aria-label="Клавиатура"></div>
@@ -110,7 +143,8 @@
 
                 <p class="tip">
                     💡 Совет: можно печатать и на обычной клавиатуре. Enter — сказать всё слово,
-                    Backspace — стереть последний символ.
+                    Backspace — стереть последний символ. Кнопка <b>10</b> и <b>0</b> внизу
+                    помогают собрать круглые числа: 10 → 100.
                 </p>
             </section>
 
@@ -139,6 +173,9 @@
                     </button>
                     <button id="saveDraw" class="tool" type="button">
                         <span aria-hidden="true">💾</span> Сохранить
+                    </button>
+                    <button id="fullscreenDraw" class="tool tool-wide" type="button" aria-pressed="false">
+                        <span aria-hidden="true">⛶</span> Во весь экран
                     </button>
                 </div>
 
